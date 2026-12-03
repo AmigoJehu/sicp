@@ -759,6 +759,11 @@
       <button type="button" class="btn-action btn-outline" style="margin-top: 0.55rem; border-color: rgba(0, 240, 255, 0.45); color: var(--primary-cyan);" onclick="generarPDFBitacora()">
         <span>📄</span> Generar PDF de Bitácora
       </button>
+      <div id="pdfResultBitacora" style="display: none; margin-top: 0.55rem; padding: 0.6rem; background: rgba(0, 240, 255, 0.08); border: 1px solid rgba(0, 240, 255, 0.3); border-radius: 8px; gap: 6px; flex-wrap: wrap; align-items: center; justify-content: space-between;">
+        <span id="pdfNameBitacora" style="font-size: 0.7rem; color: var(--primary-cyan); font-weight: 600; width: 100%;"></span>
+        <button type="button" id="btnAbrirPdfBitacora" class="btn-action btn-outline" style="flex: 1; padding: 6px 8px; font-size: 0.72rem; border-color: var(--primary-cyan); color: #fff;">👁️ Abrir PDF</button>
+        <button type="button" id="btnCompartirPdfBitacora" class="btn-action btn-outline" style="flex: 1; padding: 6px 8px; font-size: 0.72rem; border-color: #10B981; color: #34D399;">📤 Compartir</button>
+      </div>
 
       <!-- Historial de Reportes Guardados en este Teléfono -->
       <div class="local-history-box">
@@ -921,6 +926,25 @@
       <button type="button" class="btn-action btn-outline" style="margin-top: 0.55rem; border-color: rgba(16, 185, 129, 0.45); color: #34D399;" onclick="generarPDFEntrega()">
         <span>📄</span> Generar PDF del Acta de Entrega
       </button>
+      <div id="pdfResultEntrega" style="display: none; margin-top: 0.55rem; padding: 0.6rem; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.35); border-radius: 8px; gap: 6px; flex-wrap: wrap; align-items: center; justify-content: space-between;">
+        <span id="pdfNameEntrega" style="font-size: 0.7rem; color: #34D399; font-weight: 600; width: 100%;"></span>
+        <button type="button" id="btnAbrirPdfEntrega" class="btn-action btn-outline" style="flex: 1; padding: 6px 8px; font-size: 0.72rem; border-color: #34D399; color: #fff;">👁️ Abrir PDF</button>
+        <button type="button" id="btnCompartirPdfEntrega" class="btn-action btn-outline" style="flex: 1; padding: 6px 8px; font-size: 0.72rem; border-color: var(--primary-cyan); color: var(--primary-cyan);">📤 Compartir</button>
+      </div>
+
+      <!-- Historial de Actas de Entrega Guardadas en este Teléfono -->
+      <div class="local-history-box" style="margin-top: 1rem;">
+        <div class="history-header">
+          <div style="font-weight: 700; color: #FFF; font-size: 0.8rem; display: flex; align-items: center; gap: 6px;">
+            <span>📱</span> Actas en este Teléfono
+            <span id="badgeEntregasCount" class="history-badge">0</span>
+          </div>
+          <button class="btn-action btn-outline" style="width: auto; padding: 2px 8px; font-size: 0.65rem;" onclick="renderHistorialEntregas()">🔄 Refrescar</button>
+        </div>
+        <div id="listaEntregasLocales" style="max-height: 220px; overflow-y: auto;">
+          <!-- Generado dinámicamente -->
+        </div>
+      </div>
     </div>
   </main>
 
@@ -1668,6 +1692,46 @@
         `;
       });
       container.innerHTML = html;
+      if (typeof renderHistorialEntregas === 'function') renderHistorialEntregas();
+    }
+
+    function renderHistorialEntregas() {
+      const container = document.getElementById('listaEntregasLocales');
+      const badge = document.getElementById('badgeEntregasCount');
+      if (!container) return;
+
+      let log = [];
+      try {
+        log = JSON.parse(localStorage.getItem('jm_audit_log') || '[]').filter(i => i.tipo === 'Acta Entrega');
+      } catch (e) { log = []; }
+
+      if (badge) badge.innerText = log.length;
+      if (log.length === 0) {
+        container.innerHTML = '<div style="text-align: center; color: var(--text-dim); padding: 0.8rem; font-size: 0.72rem;">No hay actas de entrega guardadas en este dispositivo todavía.</div>';
+        return;
+      }
+
+      container.innerHTML = log.map(item => {
+        const isCloud = item.estado_envio && item.estado_envio.includes('Sincronizado');
+        const pillClass = isCloud ? 'status-cloud' : 'status-local';
+        const pillText = isCloud ? '☁️ En Drive' : '📱 En Teléfono';
+        return `
+          <div class="report-card">
+            <div class="report-card-top">
+              <span>🕒 ${item.timestamp || ''}</span>
+              <span class="status-pill ${pillClass}">${pillText}</span>
+            </div>
+            <div class="report-card-proj">🏗️ ${item.proyecto || 'Proyecto'}</div>
+            <div class="report-card-txt">${item.detalle || ''}</div>
+            <div class="report-card-meta" style="justify-content: space-between; align-items: center;">
+              <div>
+                <span>👤 ${item.responsable || 'Personal'}</span>
+              </div>
+              <button type="button" onclick="generarPDFEntregaDesdeHistorial('${item.id}')" style="background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.4); color: #34D399; border-radius: 4px; padding: 2px 7px; font-size: 0.65rem; font-weight: 700; cursor: pointer;">📄 PDF</button>
+            </div>
+          </div>
+        `;
+      }).join('');
     }
 
     function actualizarEstadoRegistro(id, nuevoEstado) {
@@ -2535,7 +2599,42 @@
       doc.text('Generado desde SICP Mobile — JM Projects S.A.', 14, 270);
 
       doc.save(_nombreArchivoSeguro('Bitacora_SICP', proj));
-      showToast('PDF de Bitácora generado y descargado.', '📄');
+      _mostrarAccionesPDF(doc, _nombreArchivoSeguro('Bitacora_SICP', proj), 'Bitacora');
+      showToast('PDF de Bitácora generado. Puedes abrirlo o compartirlo abajo.', '📄');
+    }
+
+    function _mostrarAccionesPDF(doc, filename, sufijo) {
+      try {
+        const blob = doc.output('blob');
+        const url = URL.createObjectURL(blob);
+        const box = document.getElementById('pdfResult' + sufijo);
+        const nameEl = document.getElementById('pdfName' + sufijo);
+        const btnAbrir = document.getElementById('btnAbrirPdf' + sufijo);
+        const btnComp = document.getElementById('btnCompartirPdf' + sufijo);
+        if (!box) return;
+        box.style.display = 'flex';
+        if (nameEl) nameEl.innerText = '✅ Listo: ' + filename;
+        if (btnAbrir) {
+          btnAbrir.onclick = () => {
+            window.open(url, '_blank');
+          };
+        }
+        if (btnComp) {
+          btnComp.onclick = async () => {
+            const file = new File([blob], filename, { type: 'application/pdf' });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+              try {
+                await navigator.share({ title: filename, files: [file] });
+                return;
+              } catch (err) {}
+            }
+            doc.save(filename);
+            showToast('PDF descargado en carpeta Descargas.', '📄');
+          };
+        }
+      } catch (e) {
+        console.warn('Error preparando vista previa PDF:', e);
+      }
     }
 
     function generarPDFDesdeHistorial(id) {
@@ -2556,26 +2655,27 @@
       }
     }
 
-    function generarPDFEntrega() {
-      const item = document.getElementById('entItem')?.value.trim() || '';
-      const rec = document.getElementById('entReceptor')?.value.trim() || '';
+    function generarPDFEntrega(datosPersonalizados) {
+      const item = datosPersonalizados?.item || (document.getElementById('entItem')?.value.trim() || '');
+      const rec = datosPersonalizados?.receptor || (document.getElementById('entReceptor')?.value.trim() || '');
       if (!item || !rec) {
         showToast('Completa el equipo entregado y el nombre del receptor para generar el PDF.', '⚠️');
         return;
       }
 
-      const proj = document.getElementById('selectedProject')?.value || 'Proyecto General';
-      const resp = document.getElementById('selectedPerson')?.value || 'Personal JM';
+      const proj = datosPersonalizados?.proyecto || (document.getElementById('selectedProject')?.value || 'Proyecto General');
+      const resp = datosPersonalizados?.responsable || (document.getElementById('selectedPerson')?.value || 'Personal JM');
       const gpsCoords = document.getElementById('gpsCoords')?.innerText || '';
       const gpsLoc = document.getElementById('gpsLocationText')?.innerText || '';
-      const gps = `${gpsCoords} ${gpsLoc}`.trim();
+      const gps = datosPersonalizados?.gps || `${gpsCoords} ${gpsLoc}`.trim();
       const time = document.getElementById('liveClock')?.innerText || new Date().toLocaleTimeString();
       const date = document.getElementById('liveDate')?.innerText || new Date().toLocaleDateString();
+      const fechaHora = datosPersonalizados?.timestamp || `${date} ${time}`;
 
       const doc = _crearDocBasePDF('ACTA DE ENTREGA Y RECEPCIÓN CONFORME', 'Sistema Integrado de Control de Proyectos (SICP)');
       if (!doc) return;
 
-      let y = _agregarBloqueMetadatosPDF(doc, 35, { proyecto: proj, responsable: resp, fechaHora: `${date} ${time}`, gps });
+      let y = _agregarBloqueMetadatosPDF(doc, 35, { proyecto: proj, responsable: resp, fechaHora, gps });
 
       doc.setTextColor(15, 23, 42);
       doc.setFont('helvetica', 'bold');
@@ -2595,17 +2695,17 @@
       doc.text(rec, 90, y);
       y += 10;
 
-      const hasAudio = document.getElementById('audioPlaybackBox')?.style.display === 'block';
+      const hasAudio = datosPersonalizados?.respaldo ? datosPersonalizados.respaldo.includes('Audio') : (document.getElementById('audioPlaybackBox')?.style.display === 'block');
       doc.setFont('helvetica', 'bold');
       doc.text('RESPALDO DE CONFORMIDAD:', 14, y);
       doc.setFont('helvetica', 'normal');
       doc.text(hasAudio ? 'Firma Táctil + Audio de Voz Certificado' : 'Firma Táctil Digital en Sitio', 74, y);
       y += 10;
 
-      // Firma digital del canvas
-      if (mCanvas) {
+      // Firma digital (del historial o del canvas actual)
+      const firmaData = datosPersonalizados?.firma || (mCanvas ? mCanvas.toDataURL('image/png') : null);
+      if (firmaData) {
         try {
-          const firmaData = mCanvas.toDataURL('image/png');
           doc.setDrawColor(203, 213, 225);
           doc.roundedRect(14, y, 120, 48, 2, 2);
           doc.addImage(firmaData, 'PNG', 16, y + 2, 116, 44);
@@ -2624,8 +2724,31 @@
       doc.setTextColor(100, 116, 139);
       doc.text('Documento oficial generado desde SICP Mobile — JM Projects S.A.', 14, 270);
 
-      doc.save(_nombreArchivoSeguro('Acta_Entrega_SICP', proj));
-      showToast('PDF del Acta de Entrega generado y descargado.', '📄');
+      const fname = _nombreArchivoSeguro('Acta_Entrega_SICP', proj);
+      doc.save(fname);
+      _mostrarAccionesPDF(doc, fname, 'Entrega');
+      showToast('PDF del Acta de Entrega generado. Puedes abrirlo o compartirlo abajo.', '📄');
+    }
+
+    function generarPDFEntregaDesdeHistorial(id) {
+      try {
+        const log = JSON.parse(localStorage.getItem('jm_audit_log') || '[]');
+        const item = log.find(i => i.id === id);
+        if (!item) { showToast('No se encontró el acta local.', '⚠️'); return; }
+        const partes = String(item.detalle || '').split(' recibido por ');
+        generarPDFEntrega({
+          proyecto: item.proyecto,
+          responsable: item.responsable,
+          timestamp: item.timestamp,
+          gps: item.gps,
+          item: partes[0] || item.detalle,
+          receptor: partes[1] || 'Cliente / Residente',
+          respaldo: item.respaldo || '',
+          firma: (item.miniaturas && item.miniaturas[0]) ? item.miniaturas[0] : null
+        });
+      } catch (e) {
+        showToast('Error al generar PDF del acta.', '⚠️');
+      }
     }
 
     function guardarGastoCampo() {
