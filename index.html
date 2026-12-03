@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
   <style>
     :root {
@@ -755,6 +756,10 @@
         <span>💾</span> Guardar Reporte con Hora y GPS
       </button>
 
+      <button type="button" class="btn-action btn-outline" style="margin-top: 0.55rem; border-color: rgba(0, 240, 255, 0.45); color: var(--primary-cyan);" onclick="generarPDFBitacora()">
+        <span>📄</span> Generar PDF de Bitácora
+      </button>
+
       <!-- Historial de Reportes Guardados en este Teléfono -->
       <div class="local-history-box">
         <div class="history-header">
@@ -870,12 +875,12 @@
 
       <div class="form-field">
         <label>Elemento o Equipo Entregado:</label>
-        <input type="text" id="entItem" class="input-text" value="1 Tapadera Hermética en Fibra de Vidrio FRP (1.20m x 0.90m)">
+        <input type="text" id="entItem" class="input-text" placeholder="Ej: 1 Tapadera Hermética en Fibra de Vidrio FRP (1.20m x 0.90m)">
       </div>
 
       <div class="form-field">
         <label>Nombre del Receptor (Cliente o Residente):</label>
-        <input type="text" id="entReceptor" class="input-text" value="Ing. Manuel Estrada (Residente BE Water)">
+        <input type="text" id="entReceptor" class="input-text" placeholder="Ej: Ing. Residente / Cliente">
       </div>
 
       <!-- MÉTODO 1: FIRMA TÁCTIL -->
@@ -895,7 +900,7 @@
           🎙️ Método 2: ¿No funciona la firma? Grabar Aceptación por Audio
         </div>
         <p style="font-size: 0.7rem; color: var(--text-dim); margin-bottom: 8px;">
-          Pide al cliente que diga: <em>"Acepto de conformidad la entrega de la tapadera de BE Water hoy 22 de octubre."</em>
+          Pide al cliente que diga: <em>"Acepto de conformidad la entrega del equipo o trabajo realizado el día de hoy."</em>
         </p>
 
         <button id="btnRecordMic" class="mic-button" onclick="toggleAudioRecord()">
@@ -911,6 +916,10 @@
 
       <button class="btn-action btn-success" style="margin-top: 1rem;" onclick="guardarActaEntrega()">
         <span>✅</span> Emitir Acta con Firma o Audio y Hora
+      </button>
+
+      <button type="button" class="btn-action btn-outline" style="margin-top: 0.55rem; border-color: rgba(16, 185, 129, 0.45); color: #34D399;" onclick="generarPDFEntrega()">
+        <span>📄</span> Generar PDF del Acta de Entrega
       </button>
     </div>
   </main>
@@ -1647,10 +1656,13 @@
             <div class="report-card-proj">🏗️ ${item.proyecto || 'Proyecto'}</div>
             <div class="report-card-txt">${item.detalle || ''}</div>
             ${thumbsHtml}
-            <div class="report-card-meta">
-              <span>👤 ${item.responsable || 'Personal'}</span>
-              <span>•</span>
-              <span>📍 ${item.gps || 'Ubicación'}</span>
+            <div class="report-card-meta" style="justify-content: space-between; align-items: center;">
+              <div>
+                <span>👤 ${item.responsable || 'Personal'}</span>
+                <span>•</span>
+                <span>📍 ${item.gps || 'Ubicación'}</span>
+              </div>
+              <button type="button" onclick="generarPDFDesdeHistorial('${item.id}')" style="background: rgba(0,240,255,0.12); border: 1px solid rgba(0,240,255,0.35); color: var(--primary-cyan); border-radius: 4px; padding: 2px 7px; font-size: 0.65rem; font-weight: 700; cursor: pointer;">📄 PDF</button>
             </div>
           </div>
         `;
@@ -2383,6 +2395,237 @@
       clearMobileCanvas();
       document.getElementById('audioPlaybackBox').style.display = 'none';
       window.audioGrabadoBase64 = null;
+    }
+
+    // ------------------------------------------------------------------------
+    // GENERADOR DE PDF PROFESIONAL (BITÁCORA Y ACTA DE ENTREGA)
+    // ------------------------------------------------------------------------
+    function _crearDocBasePDF(titulo, subtitulo) {
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        showToast('Cargando motor PDF... usando impresión del navegador.', '📄');
+        window.print();
+        return null;
+      }
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'letter' });
+
+      // Encabezado corporativo JM Projects
+      doc.setFillColor(14, 22, 38);
+      doc.rect(0, 0, 216, 28, 'F');
+      doc.setFillColor(0, 240, 255);
+      doc.rect(0, 28, 216, 1.2, 'F');
+
+      doc.setTextColor(0, 240, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(14);
+      doc.text('JM PROJECTS S.A.', 14, 12);
+
+      doc.setTextColor(248, 250, 252);
+      doc.setFontSize(11);
+      doc.text(titulo, 14, 19);
+
+      doc.setTextColor(148, 163, 184);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.text(subtitulo, 14, 24.5);
+
+      return doc;
+    }
+
+    function _agregarBloqueMetadatosPDF(doc, y, datos) {
+      doc.setFillColor(241, 245, 249);
+      doc.roundedRect(14, y, 188, 30, 2, 2, 'F');
+      doc.setTextColor(15, 23, 42);
+      doc.setFontSize(9);
+
+      doc.setFont('helvetica', 'bold');
+      doc.text('PROYECTO:', 18, y + 7);
+      doc.setFont('helvetica', 'normal');
+      doc.text(String(datos.proyecto || 'Proyecto General').substring(0, 75), 44, y + 7);
+
+      doc.setFont('helvetica', 'bold');
+      doc.text('RESPONSABLE:', 18, y + 14);
+      doc.setFont('helvetica', 'normal');
+      doc.text(String(datos.responsable || 'Personal JM'), 48, y + 14);
+
+      doc.setFont('helvetica', 'bold');
+      doc.text('FECHA / HORA:', 118, y + 14);
+      doc.setFont('helvetica', 'normal');
+      doc.text(String(datos.fechaHora || ''), 147, y + 14);
+
+      doc.setFont('helvetica', 'bold');
+      doc.text('UBICACIÓN GPS:', 18, y + 21);
+      doc.setFont('helvetica', 'normal');
+      doc.text(String(datos.gps || 'Sin coordenadas').substring(0, 80), 48, y + 21);
+
+      return y + 36;
+    }
+
+    function _nombreArchivoSeguro(prefijo, proyecto) {
+      const limpio = String(proyecto || 'JM').replace(/[^a-zA-Z0-9_-]/g, '_').substring(0, 28);
+      const fecha = new Date().toISOString().slice(0, 10);
+      return `${prefijo}_${limpio}_${fecha}.pdf`;
+    }
+
+    function generarPDFBitacora(datosPersonalizados) {
+      const proj = datosPersonalizados?.proyecto || (document.getElementById('selectedProject')?.value || 'Proyecto General');
+      const resp = datosPersonalizados?.responsable || (document.getElementById('selectedPerson')?.value || 'Personal JM');
+      const gpsCoords = document.getElementById('gpsCoords')?.innerText || '';
+      const gpsLoc = document.getElementById('gpsLocationText')?.innerText || '';
+      const gps = datosPersonalizados?.gps || `${gpsCoords} ${gpsLoc}`.trim();
+      const time = document.getElementById('liveClock')?.innerText || new Date().toLocaleTimeString();
+      const date = document.getElementById('liveDate')?.innerText || new Date().toLocaleDateString();
+      const fechaHora = datosPersonalizados?.timestamp || `${date} ${time}`;
+      const detalle = datosPersonalizados?.detalle || (document.getElementById('bitacoraTexto')?.value.trim() || '');
+      const fotos = datosPersonalizados?.fotos || (bitacoraFotos.length > 0 ? bitacoraFotos : bitacoraThumbs);
+
+      if (!detalle && (!fotos || fotos.length === 0)) {
+        showToast('Escribe una actividad o adjunta al menos una foto para generar el PDF.', '⚠️');
+        return;
+      }
+
+      const doc = _crearDocBasePDF('BITÁCORA DE CAMPO Y AVANCE DE OBRA', 'Sistema Integrado de Control de Proyectos (SICP)');
+      if (!doc) return;
+
+      let y = _agregarBloqueMetadatosPDF(doc, 35, { proyecto: proj, responsable: resp, fechaHora, gps });
+
+      doc.setTextColor(15, 23, 42);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10);
+      doc.text('DETALLE DE ACTIVIDAD EJECUTADA:', 14, y);
+      y += 6;
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9.5);
+      const lineas = doc.splitTextToSize(detalle || 'Reporte fotográfico de avance en campo.', 188);
+      doc.text(lineas, 14, y);
+      y += lineas.length * 5 + 8;
+
+      if (fotos && fotos.length > 0) {
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(10);
+        doc.text(`EVIDENCIA FOTOGRÁFICA (${fotos.length}):`, 14, y);
+        y += 6;
+
+        const imgW = 88;
+        const imgH = 66;
+        fotos.forEach((src, i) => {
+          const col = i % 2;
+          if (col === 0 && y + imgH > 260) {
+            doc.addPage();
+            y = 18;
+          }
+          const x = col === 0 ? 14 : 112;
+          try {
+            const fmt = src.includes('image/png') ? 'PNG' : 'JPEG';
+            doc.addImage(src, fmt, x, y, imgW, imgH);
+            doc.setDrawColor(203, 213, 225);
+            doc.rect(x, y, imgW, imgH);
+          } catch (err) {
+            console.warn('Error incrustando foto en PDF:', err);
+          }
+          if (col === 1 || i === fotos.length - 1) {
+            y += imgH + 6;
+          }
+        });
+      }
+
+      doc.setFontSize(8);
+      doc.setTextColor(100, 116, 139);
+      doc.text('Generado desde SICP Mobile — JM Projects S.A.', 14, 270);
+
+      doc.save(_nombreArchivoSeguro('Bitacora_SICP', proj));
+      showToast('PDF de Bitácora generado y descargado.', '📄');
+    }
+
+    function generarPDFDesdeHistorial(id) {
+      try {
+        const log = JSON.parse(localStorage.getItem('jm_audit_log') || '[]');
+        const item = log.find(i => i.id === id);
+        if (!item) { showToast('No se encontró el reporte local.', '⚠️'); return; }
+        generarPDFBitacora({
+          proyecto: item.proyecto,
+          responsable: item.responsable,
+          timestamp: item.timestamp,
+          gps: item.gps,
+          detalle: item.detalle,
+          fotos: item.miniaturas || []
+        });
+      } catch (e) {
+        showToast('Error al generar PDF del historial.', '⚠️');
+      }
+    }
+
+    function generarPDFEntrega() {
+      const item = document.getElementById('entItem')?.value.trim() || '';
+      const rec = document.getElementById('entReceptor')?.value.trim() || '';
+      if (!item || !rec) {
+        showToast('Completa el equipo entregado y el nombre del receptor para generar el PDF.', '⚠️');
+        return;
+      }
+
+      const proj = document.getElementById('selectedProject')?.value || 'Proyecto General';
+      const resp = document.getElementById('selectedPerson')?.value || 'Personal JM';
+      const gpsCoords = document.getElementById('gpsCoords')?.innerText || '';
+      const gpsLoc = document.getElementById('gpsLocationText')?.innerText || '';
+      const gps = `${gpsCoords} ${gpsLoc}`.trim();
+      const time = document.getElementById('liveClock')?.innerText || new Date().toLocaleTimeString();
+      const date = document.getElementById('liveDate')?.innerText || new Date().toLocaleDateString();
+
+      const doc = _crearDocBasePDF('ACTA DE ENTREGA Y RECEPCIÓN CONFORME', 'Sistema Integrado de Control de Proyectos (SICP)');
+      if (!doc) return;
+
+      let y = _agregarBloqueMetadatosPDF(doc, 35, { proyecto: proj, responsable: resp, fechaHora: `${date} ${time}`, gps });
+
+      doc.setTextColor(15, 23, 42);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10);
+      doc.text('ELEMENTO / EQUIPO O TRABAJO ENTREGADO:', 14, y);
+      y += 6;
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(10);
+      const lineasItem = doc.splitTextToSize(item, 188);
+      doc.text(lineasItem, 14, y);
+      y += lineasItem.length * 5.5 + 8;
+
+      doc.setFont('helvetica', 'bold');
+      doc.text('RECIBIDO POR (CLIENTE / RESIDENTE):', 14, y);
+      doc.setFont('helvetica', 'normal');
+      doc.text(rec, 90, y);
+      y += 10;
+
+      const hasAudio = document.getElementById('audioPlaybackBox')?.style.display === 'block';
+      doc.setFont('helvetica', 'bold');
+      doc.text('RESPALDO DE CONFORMIDAD:', 14, y);
+      doc.setFont('helvetica', 'normal');
+      doc.text(hasAudio ? 'Firma Táctil + Audio de Voz Certificado' : 'Firma Táctil Digital en Sitio', 74, y);
+      y += 10;
+
+      // Firma digital del canvas
+      if (mCanvas) {
+        try {
+          const firmaData = mCanvas.toDataURL('image/png');
+          doc.setDrawColor(203, 213, 225);
+          doc.roundedRect(14, y, 120, 48, 2, 2);
+          doc.addImage(firmaData, 'PNG', 16, y + 2, 116, 44);
+          y += 54;
+        } catch (err) {
+          console.warn('No se pudo incrustar firma en PDF:', err);
+        }
+      }
+
+      doc.setDrawColor(15, 23, 42);
+      doc.line(14, y + 4, 134, y + 4);
+      doc.setFontSize(8.5);
+      doc.text(`Firma de Recepción Conforme — ${rec}`, 14, y + 9);
+
+      doc.setFontSize(8);
+      doc.setTextColor(100, 116, 139);
+      doc.text('Documento oficial generado desde SICP Mobile — JM Projects S.A.', 14, 270);
+
+      doc.save(_nombreArchivoSeguro('Acta_Entrega_SICP', proj));
+      showToast('PDF del Acta de Entrega generado y descargado.', '📄');
     }
 
     function guardarGastoCampo() {
