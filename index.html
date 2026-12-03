@@ -1814,26 +1814,31 @@
       { name: 'Hugo Mejía' },
       { name: 'Mynor Juárez' },
       { name: 'Josué Gabriel' },
-      { name: 'Jensen' },
-      { name: 'Cuadrilla Instalaciones' }
+      { name: 'Oscar Juarez' },
+      { name: 'Jose Chan' },
+      { name: 'Rolando' }
     ];
 
     const DEFAULT_EXCEL_PROJECTS = [
-      { id_proyecto: 'PRY-001', cliente: 'Hospital Majadas', proyecto: 'PTAR Hospital Majadas (50 m³)', zona: 'Zona 11' },
-      { id_proyecto: 'PRY-002', cliente: 'BE Water', proyecto: 'Tapadera FRP Hermética', zona: 'Amatitlán' },
-      { id_proyecto: 'PRY-003', cliente: 'Palo Blanco', proyecto: 'Tapaderas Z4', zona: 'Zona 4' },
-      { id_proyecto: 'PRY-004', cliente: 'Naoki', proyecto: 'Medición y Tapadera Especial', zona: 'Zona 10' },
-      { id_proyecto: 'PRY-005', cliente: 'Puerto Barrios Industrial', proyecto: 'PTAR Industrial FRP', zona: 'Izabal' },
-      { id_proyecto: 'PRY-006', cliente: 'La Castellana', proyecto: 'Drenajes y Cajas FRP', zona: 'Zona 8' },
-      { id_proyecto: 'PRY-007', cliente: 'Wasima', proyecto: 'Iridia PTAR', zona: 'Villa Nueva' },
-      { id_proyecto: 'PRY-008', cliente: 'Arq. Liz Cruz', proyecto: 'Proyecto Cayalá', zona: 'Zona 16' },
-      { id_proyecto: 'PRY-009', cliente: 'Colegio', proyecto: 'Construcción de Pozo y Biodigestor', zona: 'Guatemala' },
-      { id_proyecto: 'PRY-010', cliente: 'Arq. Silvia', proyecto: 'Instalación de Biodigestor', zona: 'Guatemala' },
-      { id_proyecto: 'PRY-011', cliente: 'CBC Desarrollos', proyecto: 'Reparaciones e Inspección PTAR', zona: 'Guatemala' },
-      { id_proyecto: 'PRY-012', cliente: 'La Castellana', proyecto: 'cambio y sustitución de tubería', zona: 'Zona 8' },
-      { id_proyecto: 'PRY-013', cliente: 'Guasima', proyecto: 'Rectificación en campo.', zona: 'Villa Nueva' },
-      { id_proyecto: 'PRY-014', cliente: 'Ivan Lopez', proyecto: 'apartamento las gemas', zona: 'Zona 11' },
-      { id_proyecto: 'PRY-015', cliente: 'Ing Silvia', proyecto: 'E4', zona: 'Guatemala' }
+      { id_proyecto: 'PRY-001', cliente: 'Hospital Majadas', proyecto: 'PTAR Hospital Majadas (50 m³)', zona: 'Las Majadas, Z.11, Guatemala' },
+      { id_proyecto: 'PRY-002', cliente: 'BE Water', proyecto: 'Tapadera FRP Hermética', zona: 'Ciudad de Guatemala' },
+      { id_proyecto: 'PRY-003', cliente: 'Palo Blanco', proyecto: 'Tapaderas Z4', zona: 'Mixco, Guatemala' },
+      { id_proyecto: 'PRY-004', cliente: 'Naoki', proyecto: 'Medición y Tapadera Especial', zona: 'Ciudad de Guatemala' },
+      { id_proyecto: 'PRY-005', cliente: 'Puerto Barrios Industrial', proyecto: 'PTAR Industrial FRP', zona: 'Puerto Barrios, Izabal' },
+      { id_proyecto: 'PRY-006', cliente: 'La Castellana', proyecto: 'Drenajes y Cajas FRP', zona: 'Ciudad de Guatemala' },
+      { id_proyecto: 'PRY-007', cliente: 'Wasima', proyecto: 'Iridia PTAR', zona: 'Zona 14, Guatemala' },
+      { id_proyecto: 'PRY-008', cliente: 'Arq. Liz Cruz', proyecto: 'Proyecto Cayalá', zona: 'Cayalá, Zona 16, Guatemala' },
+      { id_proyecto: 'PRY-009', cliente: 'Colegio', proyecto: 'Construcción de Pozo y Biodigestor', zona: 'San Cristóbal, Zona 8 de Mixco, Guatemala' },
+      { id_proyecto: 'PRY-010', cliente: 'Arq. Silvia', proyecto: 'Instalación de Biodigestor', zona: 'Amatitlán, Guatemala' },
+      { id_proyecto: 'PRY-011', cliente: 'CBC Desarrollos', proyecto: 'Reparaciones e Inspección PTAR', zona: 'Zona 17, Guatemala' },
+      { id_proyecto: 'PRY-012', cliente: 'La Castellana', proyecto: 'cambio y sustitución de tubería', zona: 'Zona 9, Guatemala' },
+      { id_proyecto: 'PRY-013', cliente: 'Guasima', proyecto: 'Rectificación en campo.', zona: 'Guatemala' },
+      { id_proyecto: 'PRY-014', cliente: 'Ivan Lopez', proyecto: 'apartamento las gemas', zona: 'zona 11, Guatemala' },
+      { id_proyecto: 'PRY-015', cliente: 'Ing Silvia', proyecto: 'E4', zona: 'Palin, Escuintla' },
+      { id_proyecto: 'PRY-016', cliente: 'Wasima', proyecto: 'venicula/tapaderas', zona: 'zona 2, zapote' },
+      { id_proyecto: 'PRY-017', cliente: 'Ivan Lopez', proyecto: 'Las Gemas/caja  by pass,impermeabilizado de cajas prinarias con fibra, rejilla y tapadera con sello hidrahulico.', zona: 'zona 11, Guatemala' },
+      { id_proyecto: 'PRY-018', cliente: 'Byron/ventas', proyecto: 'Malacatan/airedor y tablero', zona: 'malacatan, san marcos' },
+      { id_proyecto: 'PRY-019', cliente: 'Mynor Juarez', proyecto: 'ptar, hacerla andar/aireador de tortuga', zona: 'coban' }
     ];
 
     function cargarPersonalDesdeExcel(incomingList) {
@@ -1878,7 +1883,7 @@
 
     // Generador secuencial automático del ID_Proyecto (PRY-016, PRY-017, ...)
     function generarSiguienteIdProyecto() {
-      let maxNum = 15; // Ya existen PRY-001 al PRY-015
+      let maxNum = 19; // Ya existen PRY-001 al PRY-019
       const allProjects = [...DEFAULT_EXCEL_PROJECTS];
       try {
         const cached = JSON.parse(localStorage.getItem('jm_excel_projects') || '[]');
